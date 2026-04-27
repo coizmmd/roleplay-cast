@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ロールプレイ 役割診断</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: sans-serif; background: #F0F4F8; color: #334155; min-height: 100vh; }
+
+.hero { background: linear-gradient(135deg, #0F2544 0%, #1A3F6F 60%, #0D6E6E 100%); padding: 2.5rem 1.5rem 0; text-align: center; }
+.hero-badge { display: inline-block; border: 1px solid rgba(255,255,255,.35); color: rgba(255,255,255,.75); font-size: .7rem; letter-spacing: .12em; padding: .3rem 1rem; border-radius: 100px; margin-bottom: 1rem; }
+.hero h1 { font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 700; color: #fff; line-height: 1.35; margin-bottom: .7rem; }
+.hero p { color: rgba(255,255,255,.7); font-size: .88rem; max-width: 480px; margin: 0 auto 1.5rem; line-height: 1.7; }
+
+.tabs { display: flex; max-width: 640px; margin: 0 auto; gap: .4rem; }
+.tab { flex: 1; padding: .65rem .4rem; border: none; border-radius: 8px 8px 0 0; font-size: .78rem; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.13); color: rgba(255,255,255,.55); }
+.tab.on { background: #fff; color: #1A3F6F; }
+
+.main { max-width: 640px; margin: 0 auto; padding: 0 1rem 4rem; }
+.pane { display: none; }
+.pane.on { display: block; }
+
+.prog-wrap { margin-top: 1.5rem; }
+.prog-row { display: flex; justify-content: space-between; font-size: .73rem; color: #64748B; margin-bottom: .35rem; }
+.prog-bar { height: 5px; background: #CBD5E1; border-radius: 100px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, #0D6E6E, #1A3F6F); border-radius: 100px; transition: width .4s; }
+
+.card { background: #fff; border-radius: 14px; padding: 1.6rem; margin-top: .9rem; box-shadow: 0 2px 14px rgba(26,63,111,.07); }
+.q-num { font-size: .68rem; font-weight: 700; letter-spacing: .1em; color: #0D6E6E; text-transform: uppercase; margin-bottom: .4rem; }
+.q-text { font-size: 1rem; font-weight: 700; color: #1A3F6F; line-height: 1.6; margin-bottom: .35rem; }
+.q-sub { font-size: .78rem; color: #64748B; margin-bottom: 1.1rem; line-height: 1.55; }
+
+.choices { display: flex; flex-direction: column; gap: .55rem; }
+.btn-choice { width: 100%; text-align: left; padding: .8rem 1rem; border: 1.5px solid #CBD5E1; border-radius: 9px; background: #fff; font-size: .88rem; color: #334155; cursor: pointer; display: flex; align-items: center; gap: .7rem; line-height: 1.45; transition: all .15s; }
+.btn-choice:hover { border-color: #1A3F6F; background: #D6E4F0; }
+.btn-choice.sel { border-color: #1A3F6F; background: #D6E4F0; font-weight: 600; }
+.btn-key { width: 25px; height: 25px; border-radius: 50%; background: #1A3F6F; color: #fff; font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.nav { display: flex; gap: .7rem; margin-top: 1.4rem; }
+.btn-back { padding: .68rem 1.1rem; border: 1.5px solid #CBD5E1; border-radius: 9px; background: transparent; color: #64748B; font-size: .83rem; cursor: pointer; }
+.btn-next { flex: 1; padding: .75rem; border: none; border-radius: 9px; background: linear-gradient(135deg, #1A3F6F, #0D6E6E); color: #fff; font-size: .88rem; font-weight: 700; cursor: pointer; opacity: .35; pointer-events: none; transition: all .18s; }
+.btn-next.ok { opacity: 1; pointer-events: auto; }
+
+.result-box { background: #fff; border-radius: 18px; margin-top: 1.1rem; overflow: hidden; box-shadow: 0 4px 22px rgba(26,63,111,.1); animation: fadeUp .45s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.res-head { padding: 1.8rem 1.6rem 1.4rem; text-align: center; }
+.res-emoji { font-size: 2.8rem; margin-bottom: .45rem; display: block; }
+.res-label { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .35rem; opacity: .72; }
+.res-name { font-size: 1.7rem; font-weight: 700; margin-bottom: .25rem; }
+.res-tag { font-size: .83rem; opacity: .78; line-height: 1.55; }
+.res-body { padding: 0 1.6rem 1.6rem; }
+
+.scores { background: #F0F4F8; border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: 1rem; }
+.scores-title { font-size: .72rem; font-weight: 700; color: #64748B; letter-spacing: .07em; margin-bottom: .7rem; }
+.score-row { display: flex; align-items: center; gap: .55rem; margin-bottom: .45rem; }
+.score-lbl { font-size: .76rem; color: #334155; width: 88px; flex-shrink: 0; }
+.score-track { flex: 1; height: 7px; background: #CBD5E1; border-radius: 100px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 100px; }
+.score-val { font-size: .73rem; font-weight: 700; width: 22px; text-align: right; }
+
+.sec-title { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #64748B; border-bottom: 1px solid #CBD5E1; padding-bottom: .28rem; margin-bottom: .5rem; }
+.trait-list { display: flex; flex-direction: column; gap: .38rem; margin-bottom: 1rem; }
+.trait { display: flex; align-items: flex-start; gap: .45rem; font-size: .86rem; line-height: 1.52; }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: .42rem; }
+.advice { background: #F0F4F8; border-radius: 9px; padding: .85rem .95rem; font-size: .83rem; line-height: 1.68; }
+
+.btn-restart { width: 100%; padding: .75rem; border: 1.5px solid #CBD5E1; border-radius: 9px; background: transparent; font-size: .85rem; color: #64748B; cursor: pointer; margin-top: .9rem; }
+.footer { text-align: center; font-size: .73rem; color: #64748B; margin-top: 1.8rem; line-height: 1.7; padding: 0 1rem 2rem; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">医療安全ロールプレイ　役割診断</div>
+  <h1>あなたに向いている<br>役割はどれ？</h1>
+  <p>6問の質問に答えると、あなたに向いたロールプレイの役割が診断されます。</p>
+  <div class="tabs">
+    <button class="tab on" id="tab1" onclick="switchTab(1)">ロールプレイ①<br>患者状態変化</button>
+    <button class="tab" id="tab2" onclick="switchTab(2)">ロールプレイ②<br>医療過誤対応</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="pane on" id="pane1"></div>
+  <div class="pane" id="pane2"></div>
+</div>
+
+<div class="footer">診断結果はあくまでも参考です。希望があれば先生に相談してください。<br>どの役割でも必ず学びがあります。</div>
+
+<script>
+var Q1 = [
+  { n:"Q1", t:"突発的な事態が起きたとき、あなたはどちらに近いですか？", s:"例：急に予定が変わった、緊急の対応が必要になったとき",
+    c:[{k:"A",t:"まず自分で状況を整理して、行動に移せる"},{k:"B",t:"まわりの様子を見てから動く方が安心"}] },
+  { n:"Q2", t:"グループ作業で、自然となる役はどちらですか？", s:"",
+    c:[{k:"A",t:"リーダーや発表役になることが多い"},{k:"B",t:"サポートや記録役になることが多い"}] },
+  { n:"Q3", t:"「先生、今ちょっといいですか？」と声をかけるとき…", s:"",
+    c:[{k:"A",t:"用件をまとめてから話しかけられる"},{k:"B",t:"少し緊張する。タイミングを見計らってしまう"}] },
+  { n:"Q4", t:"知らない人の前でも、自分の意見を言える方ですか？", s:"",
+    c:[{k:"A",t:"比較的言える。人前で話すのは慣れている"},{k:"B",t:"得意ではない。少人数ならましだが緊張する"}] },
+  { n:"Q5", t:"「患者役」と「観察者役」があるとしたら？", s:"",
+    c:[{k:"A",t:"患者役に挑戦してみたい"},{k:"B",t:"観察者として学ぶ方が落ち着いて参加できそう"}] },
+  { n:"Q6", t:"チームで何かをするとき、あなたはどちらですか？", s:"",
+    c:[{k:"A",t:"全体の流れをつくる・指示を出す側に回ることが多い"},{k:"B",t:"決まった役割をしっかりこなす方が得意"}] }
+];
+
+var Q2 = [
+  { n:"Q1", t:"誰かが困っている場面で、あなたはどちらに近いですか？", s:"",
+    c:[{k:"A",t:"感情的に共感する。相手の気持ちに寄り添いたくなる"},{k:"B",t:"まず事実を整理して、冷静に対応策を考える"}] },
+  { n:"Q2", t:"「謝罪」や「説明責任」の場面について…", s:"",
+    c:[{k:"A",t:"責任を持って謝罪・説明することへの覚悟はある"},{k:"B",t:"正直、そういう場面は得意ではないと感じる"}] },
+  { n:"Q3", t:"「怒っている人」と話すとき…", s:"",
+    c:[{k:"A",t:"感情的にならず、相手の言葉を最後まで聞ける"},{k:"B",t:"圧倒されてしまうか、自分も感情的になりがち"}] },
+  { n:"Q4", t:"組織・チームの問題を話し合う場面で…", s:"",
+    c:[{k:"A",t:"なぜこうなったかシステムや構造の問題を考えるのが好き"},{k:"B",t:"現場の細かい状況・事実関係を丁寧に整理する方が得意"}] },
+  { n:"Q5", t:"人前で「立場のある人物」を演じることについて…", s:"例：管理職・責任者・保護者など",
+    c:[{k:"A",t:"役になりきって演じることは割と平気"},{k:"B",t:"少し抵抗がある。控えめな役の方がいい"}] },
+  { n:"Q6", t:"ロールプレイ全体を通じて、あなたが期待することは？", s:"",
+    c:[{k:"A",t:"自分が主体的に動いて、感情や葛藤を体験したい"},{k:"B",t:"全体の流れを観察して、冷静に学びを整理したい"}] }
+];
+
+var R1 = {
+  kenshu:   { col:"#1A3F6F", em:"🩺", lbl:"ロールプレイ① 推奨役割", nm:"研修医役",   tag:"チームの中心で判断し、報告をリードする",
+    tr:["状況判断と行動を自分でリードできる主体的な役","SBAR報告を組み立て、上級医に伝える中心的存在","緊張感の中でも動ける積極性がある","このロールプレイで最も多くを体験できる役割"],
+    adv:"上級医への報告はSBAR（状況・背景・評価・要請）の4要素を意識してください。詰まっても大丈夫。詰まること自体が学びです。",
+    sc:{リーダーシップ:90,発信力:85,主体性:90,チームワーク:75} },
+  kangoshi: { col:"#0F6E56", em:"🏥", lbl:"ロールプレイ① 推奨役割", nm:"看護師役",   tag:"情報をまとめ、チームをつなぐ要の存在",
+    tr:["観察した情報を整理して医師に伝える重要な役","バイタルや時系列の情報を正確に報告する","チームの一員として動きながら患者に声をかける","主役を支えるが存在感は非常に大きい"],
+    adv:"バイタル数値と時間経過を整理して伝えることが大切です。「21:30頃からシバリングがあり、6時間の尿量が50mLです」のように具体的に。",
+    sc:{観察力:90,報告力:80,気配り:90,主体性:65} },
+  jokyui:   { col:"#553C9A", em:"👨‍⚕️", lbl:"ロールプレイ① 推奨役割", nm:"上級医役", tag:"指示を出し、チーム全体をコントロールする",
+    tr:["研修医からの報告を受けて指示を出す役","セリフはパターン化でき、比較的演じやすい","チーム全体の動きを把握してリードする","敗血症初期対応の知識が自然に活きる"],
+    adv:"指示は一度に出しすぎず、3〜4項目ずつ区切って伝えましょう。研修医が復唱するまで少し待つと、より効果的なロールプレイになります。",
+    sc:{リーダーシップ:85,指示力:90,冷静さ:85,柔軟性:70} },
+  kanja:    { col:"#C0392B", em:"🛏️", lbl:"ロールプレイ① 推奨役割", nm:"患者役",     tag:"断片的な言葉と表情で、現場のリアルを作る",
+    tr:["意識混濁のため、言葉は短く途切れ途切れでよい","「息が苦しい」「怖い」「娘を呼んで」など感情で演じる","医療者が声をかけてくれると安心した表情を見せる","演技力よりも自然な反応が大切"],
+    adv:"医学用語は不要です。「苦しい」「寒い」「怖い」など日常の言葉で演じましょう。誰も声をかけてくれなければ自分から話しかけなくてOKです。",
+    sc:{感情表現:85,即興力:70,自然さ:90,発話量:30} },
+  hyokasha: { col:"#744210", em:"📋", lbl:"ロールプレイ① 推奨役割", nm:"評価者",     tag:"全体を見渡し、学びをチームに届ける重要役",
+    tr:["ロールプレイを観察してチェックリストに記録する","終了後にチームへフィードバックする大切な役","演じるよりも見る・分析するが得意な人に向いている","評価者のフィードバックがロールプレイの学びを完成させる"],
+    adv:"よかった点を2〜3つ、具体的な場面を挙げて先に伝えましょう。「あの報告の最初の一言が明確でした」のように場面を特定すると効果的です。",
+    sc:{観察力:95,分析力:90,発信力:70,行動量:25} }
+};
+
+var R2 = {
+  kacho:     { col:"#1A3F6F", em:"🏛️", lbl:"ロールプレイ② 推奨役割", nm:"科長役",        tag:"組織の責任者として、誠実に向き合う",
+    tr:["謝罪・事実説明・再発防止を一貫してリードする","家族の怒りを遮らず最後まで聞く忍耐力","「私たちの誤りです」と責任を明言できる覚悟","このロールプレイで最も難しく最も学びが深い役"],
+    adv:"謝罪→事実説明→原因→現状→再発防止の5ステップを意識してください。家族が怒っていても途中で遮らないことが鍵です。",
+    sc:{リーダーシップ:90,発信力:90,忍耐力:85,責任感:95} },
+  kazoku:    { col:"#C0392B", em:"👩‍👧", lbl:"ロールプレイ② 推奨役割", nm:"家族役（娘）", tag:"怒りと不安を正直に表現し、場を動かす",
+    tr:["怒り・不安・悲しみが混在する感情を演じる","「どういうことですか！」と強く問い詰めてよい","説明が誠実になるにつれ自然と感情が変化していく","感情の変化（怒り→理解）を体験できる重要役"],
+    adv:"感情的に演じるほどロールプレイがリアルになります。怒りを遠慮せずに表現してください。暴力的にはならなくてOKです。",
+    sc:{感情表現:95,即興力:85,存在感:90,発話量:80} },
+  anzen:     { col:"#553C9A", em:"🔍", lbl:"ロールプレイ② 推奨役割", nm:"安全管理室長役", tag:"システムの視点で、組織として対応をリードする",
+    tr:["「個人罰でなくシステム改善」の視点を担う","インシデントレポートの意義を家族に説明する","科長のサポート役に徹しつつ要所で補足する","冷静で論理的な判断力が活きる役"],
+    adv:"「山田さん個人の問題ではなく、システムの問題です」という言葉を効果的に使ってください。発言タイミングは自分で判断してOKです。",
+    sc:{論理力:90,冷静さ:90,支援力:80,主体性:65} },
+  kangoshi2: { col:"#0F6E56", em:"💉", lbl:"ロールプレイ② 推奨役割", nm:"看護師役",       tag:"発見者として、事実と自責を正直に伝える",
+    tr:["インシデントの発見者として事実を正確に補足する","「確認しなかった」という自分の関与を正直に述べる","防御的にならず誠実に受け止める姿勢が大切","発言量は控えめだが場の重みを作る重要役"],
+    adv:"「投与するとき、量が多いと感じた瞬間がありました」という正直な言葉が最も大切です。言い訳をしたくなる気持ちと向き合ってください。",
+    sc:{誠実さ:95,事実報告:85,感情表現:70,発話量:45} },
+  kanja2:    { col:"#166534", em:"🛏️", lbl:"ロールプレイ② 推奨役割", nm:"患者役（田中さん）", tag:"弱々しく、でも確かに存在する。場の核心にいる役",
+    tr:["意識回復後まだだるい状態で横たわっている","「何があったの？」という不安・混乱を自然に表現","医師が説明してくれると少し安心した表情を見せる","言葉は短く感情中心でOK"],
+    adv:"「正直に話してくれてありがとう」という言葉が患者役の最も重要なセリフです。怒りより不安・悲しみを中心に演じましょう。",
+    sc:{感情表現:80,自然さ:90,存在感:75,発話量:25} },
+  hyokasha2: { col:"#744210", em:"📋", lbl:"ロールプレイ② 推奨役割", nm:"評価者",          tag:"全体を観察し、チームの学びをまとめる存在",
+    tr:["面談の全フェーズを観察してチェックリストに記録","謝罪・説明・怒りの受け止め方など多角的に評価","終了後のフィードバックがロールプレイの学びを完成させる","冷静に全体を見渡す力が最も活きる役"],
+    adv:"よかった点を2〜3つ具体的に先に伝えてください。「謝罪の第一声が誠実でした」のように場面を特定することが重要です。",
+    sc:{観察力:95,分析力:90,発信力:70,行動量:20} }
+};
+
+function countA(ans) {
+  var n = 0;
+  for (var i = 0; i < ans.length; i++) { if (ans[i] === "A") n++; }
+  return n;
+}
+
+function getRole1(ans) {
+  var n = countA(ans);
+  if (n >= 5) return R1.kenshu;
+  if (n === 4 && ans[5] === "A") return R1.jokyui;
+  if (n === 4) return R1.kangoshi;
+  if (n === 3 && ans[2] === "A") return R1.kangoshi;
+  if (n === 3) return R1.kanja;
+  if (n === 2 && ans[3] === "A") return R1.kanja;
+  return R1.hyokasha;
+}
+
+function getRole2(ans) {
+  var n = countA(ans);
+  if (n >= 5) return R2.kacho;
+  if (n === 4) {
+    if (ans[1] === "A" && ans[4] === "A") return R2.kacho;
+    if (ans[0] === "A" && ans[2] === "B") return R2.kazoku;
+    if (ans[3] === "A") return R2.anzen;
+    return R2.kacho;
+  }
+  if (n === 3) {
+    if (ans[3] === "A" && ans[1] === "A") return R2.anzen;
+    if (ans[3] === "A") return R2.anzen;
+    if (ans[0] === "A" && ans[2] === "B") return R2.kazoku;
+    if (ans[1] === "A") return R2.kangoshi2;
+    return R2.kangoshi2;
+  }
+  if (n === 2) {
+    if (ans[4] === "A" || ans[0] === "A") return R2.kanja2;
+    return R2.hyokasha2;
+  }
+  return R2.hyokasha2;
+}
+
+// 状態管理
+var state = { 1: { idx: 0, ans: ["","","","","",""] }, 2: { idx: 0, ans: ["","","","","",""] } };
+var currentTab = 1;
+
+function switchTab(n) {
+  currentTab = n;
+  document.getElementById("pane1").className = "pane" + (n === 1 ? " on" : "");
+  document.getElementById("pane2").className = "pane" + (n === 2 ? " on" : "");
+  document.getElementById("tab1").className = "tab" + (n === 1 ? " on" : "");
+  document.getElementById("tab2").className = "tab" + (n === 2 ? " on" : "");
+}
+
+function renderPane(tabNum) {
+  var qs = tabNum === 1 ? Q1 : Q2;
+  var st = state[tabNum];
+  var paneId = "pane" + tabNum;
+  var pane = document.getElementById(paneId);
+
+  if (st.idx >= qs.length) {
+    showResult(tabNum);
+    return;
+  }
+
+  var q = qs[st.idx];
+  var total = qs.length;
+  var pct = Math.round(st.idx / total * 100);
+
+  var choicesHtml = "";
+  for (var i = 0; i < q.c.length; i++) {
+    var c = q.c[i];
+    var selClass = st.ans[st.idx] === c.k ? " sel" : "";
+    choicesHtml += '<button class="btn-choice' + selClass + '" onclick="choose(' + tabNum + ',' + st.idx + ',\'' + c.k + '\')">'
+      + '<span class="btn-key">' + c.k + '</span>'
+      + '<span>' + c.t + '</span>'
+      + '</button>';
+  }
+
+  var backHtml = st.idx > 0
+    ? '<button class="btn-back" onclick="goBack(' + tabNum + ')">← 戻る</button>'
+    : '';
+  var nextLabel = st.idx < total - 1 ? "次の質問 →" : "診断結果を見る →";
+  var nextOk = st.ans[st.idx] ? " ok" : "";
+
+  var subHtml = q.s ? '<div class="q-sub">' + q.s + '</div>' : '';
+
+  pane.innerHTML =
+    '<div class="prog-wrap">'
+    + '<div class="prog-row"><span>Q' + (st.idx + 1) + ' / ' + total + '</span><span>' + pct + '%</span></div>'
+    + '<div class="prog-bar"><div class="prog-fill" style="width:' + pct + '%"></div></div>'
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="q-num">' + q.n + '</div>'
+    + '<div class="q-text">' + q.t + '</div>'
+    + subHtml
+    + '<div class="choices">' + choicesHtml + '</div>'
+    + '<div class="nav">' + backHtml
+    + '<button class="btn-next' + nextOk + '" onclick="goNext(' + tabNum + ')">' + nextLabel + '</button>'
+    + '</div>'
+    + '</div>';
+}
+
+function choose(tabNum, idx, key) {
+  state[tabNum].ans[idx] = key;
+  renderPane(tabNum);
+}
+
+function goBack(tabNum) {
+  if (state[tabNum].idx > 0) {
+    state[tabNum].idx--;
+    renderPane(tabNum);
+  }
+}
+
+function goNext(tabNum) {
+  var st = state[tabNum];
+  var qs = tabNum === 1 ? Q1 : Q2;
+  if (!st.ans[st.idx]) return;
+  if (st.idx < qs.length - 1) {
+    st.idx++;
+    renderPane(tabNum);
+  } else {
+    showResult(tabNum);
+  }
+}
+
+function showResult(tabNum) {
+  var st = state[tabNum];
+  var role = tabNum === 1 ? getRole1(st.ans) : getRole2(st.ans);
+  var pane = document.getElementById("pane" + tabNum);
+
+  var scHtml = "";
+  var keys = Object.keys(role.sc);
+  for (var i = 0; i < keys.length; i++) {
+    var lbl = keys[i];
+    var val = role.sc[lbl];
+    scHtml += '<div class="score-row">'
+      + '<span class="score-lbl">' + lbl + '</span>'
+      + '<div class="score-track"><div class="score-fill" style="width:' + val + '%;background:' + role.col + '"></div></div>'
+      + '<span class="score-val" style="color:' + role.col + '">' + val + '</span>'
+      + '</div>';
+  }
+
+  var trHtml = "";
+  for (var j = 0; j < role.tr.length; j++) {
+    trHtml += '<div class="trait"><div class="dot" style="background:' + role.col + '"></div><span>' + role.tr[j] + '</span></div>';
+  }
+
+  pane.innerHTML =
+    '<div class="prog-wrap">'
+    + '<div class="prog-row"><span>診断完了</span><span>100%</span></div>'
+    + '<div class="prog-bar"><div class="prog-fill" style="width:100%"></div></div>'
+    + '</div>'
+    + '<div class="result-box">'
+    + '<div class="res-head" style="background:linear-gradient(135deg,' + role.col + '18,' + role.col + '05)">'
+    + '<span class="res-emoji">' + role.em + '</span>'
+    + '<div class="res-label" style="color:' + role.col + '">' + role.lbl + '</div>'
+    + '<div class="res-name" style="color:' + role.col + '">' + role.nm + '</div>'
+    + '<div class="res-tag" style="color:' + role.col + '">' + role.tag + '</div>'
+    + '</div>'
+    + '<div class="res-body">'
+    + '<div class="scores"><div class="scores-title">この役割への適性スコア</div>' + scHtml + '</div>'
+    + '<div class="sec-title">この役割の特徴</div>'
+    + '<div class="trait-list">' + trHtml + '</div>'
+    + '<div class="sec-title">ロールプレイ中のアドバイス</div>'
+    + '<div class="advice">' + role.adv + '</div>'
+    + '</div>'
+    + '</div>'
+    + '<button class="btn-restart" onclick="doRestart(' + tabNum + ')">↺ もう一度診断する</button>';
+}
+
+function doRestart(tabNum) {
+  state[tabNum] = { idx: 0, ans: ["","","","","",""] };
+  renderPane(tabNum);
+}
+
+// 初期描画
+renderPane(1);
+renderPane(2);
+</script>
+</body>
+</html>
